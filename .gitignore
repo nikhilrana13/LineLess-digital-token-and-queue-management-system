@@ -1,0 +1,42 @@
+# for node backend
+backend/node_modules
+backend/.env
+#for crm next frontend
+crm/node_modules
+crm/dist
+crm/.env
+#lineless frontend
+lineless-frontend/node_modules 
+lineless-frontend/dist 
+lineless-frontend/.env
+# Local Claude Code settings
+.claude/settings.local.json
+
+# Claude Code
+.claude/
+skills-lock.json
+
+# Local Claude Code settings
+.claude/settings.local.json
+
+# Env files
+.env
+.env.*
+
+# Build files
+dist/
+build/
+
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# OS files
+.DS_Store
+
+# IDE files
+.vscode/
+.idea/
