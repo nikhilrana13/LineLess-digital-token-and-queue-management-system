@@ -1,6 +1,6 @@
 const mongoose = require('mongoose');
 const businessSchema = new mongoose.Schema({
-    ownerId:{type:mongoose.Schema.Types.ObjectId,ref:'User',required:true}, 
+    ownerId:{type:mongoose.Schema.Types.ObjectId,ref:'User',required:true,unique:true},
     businessName:{type:String,required:true,minlength:6,maxlength:60,trim:true},
     description:{type:String,required:true,minlength:20,maxlength:200,trim:true},
     category:{type:String,enum:["clinic",
@@ -62,8 +62,9 @@ const businessSchema = new mongoose.Schema({
     averageServiceTime:{type:Number,default:10}, // minutes
     maxDailyTokens:{type:Number,default:100,min:1},
     bookingEnabled:{type:Boolean,default:true},
-    businessActive:{type:Boolean,default:true},
+    businessActive:{type:Boolean,default:false},
 },{timestamps:true})
 
 const Business = mongoose.model("Business",businessSchema)
+
 module.exports = Business
