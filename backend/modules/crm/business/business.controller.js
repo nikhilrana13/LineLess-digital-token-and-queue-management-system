@@ -223,5 +223,31 @@ const UpdateBusinessSettings = async(req,res)=>{
     return Response(res, 500, 'Internal server error')
   }
 }
-
-module.exports = { CreateBusinessProfile, UpdateBusinessProfile,UpdateBusinessSettings}
+// get business profile
+const GetBusinessProfile = async(req,res)=>{
+  try{
+    const ownerId = req.user && req.user.id
+    if (!mongoose.isValidObjectId(ownerId)) {
+      return Response(res, 401, 'Unauthorized: Invalid user identity')
+    }
+    const owner = await User.findById(ownerId).select('_id isActive')
+    if (!owner) {
+      return Response(res, 401, 'Unauthorized: User no longer exists')
+    }
+    if (!owner.isActive) {
+      return Response(res, 403, 'Your account is inactive')
+    }
+    // find business 
+    const business = await Business.findOne({
+      ownerId:owner._id
+    })
+    if(!business){
+      return Response(res,404,"Business Details not found")
+    }
+    return Response(res,200,"Business Details",{business})
+  }catch(error){
+     console.error('Failed to Fetc Business Details', error)
+    return Response(res, 500, 'Internal server error')
+  }
+}
+module.exports = { CreateBusinessProfile, UpdateBusinessProfile,UpdateBusinessSettings,GetBusinessProfile}
