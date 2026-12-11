@@ -5,6 +5,7 @@ const dotenv = require("dotenv")
 const configureDB = require("./config/db.js")
 const authRoutes = require("./modules/auth/auth.routes.js")
 const businessRoutes = require("./modules/crm/business/business.routes.js")
+const queueRoutes = require("./modules/crm/queue/queue.routes.js")
 
 
 dotenv.config() 
@@ -23,6 +24,7 @@ app.use(express.json())
 // routes 
 app.use("/api/auth",authRoutes)
 app.use("/api/business",businessRoutes)
+app.use("/api/queue",queueRoutes)
 
 
 

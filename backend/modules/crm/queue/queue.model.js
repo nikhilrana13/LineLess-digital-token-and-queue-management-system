@@ -22,10 +22,11 @@ const queueSchema = new mongoose.Schema({
             message: 'totalTokens must be an integer'
         }
     },
-    status: { type: String, enum: ['scheduled', 'active', 'paused', 'closed'], default: 'scheduled' },
+    status: { type: String, enum: ['running','paused', 'closed'], default: 'running' },
     closedAt: { type: Date, default: null }
 }, { timestamps: true })
 
+// prevent create same queue on sameDate
 queueSchema.index({ businessId: 1, queueDate: 1 }, { unique: true })
 
 const Queue = mongoose.model("Queue", queueSchema)
