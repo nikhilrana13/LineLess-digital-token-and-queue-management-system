@@ -1,4 +1,5 @@
 const mongoose = require('mongoose')
+const { validationResult } = require('express-validator')
 const Business = require('../business/business.model')
 const User = require('../../../models/user.model')
 const Queue = require('./queue.model')
@@ -6,6 +7,7 @@ const Response = require('../../../utils/responseHandler')
 const { getQueueDateForTimezone } = require('./queue.utils')
 
 
+// start Queue
 const StartQueue = async (req, res) => {
   try {
     const ownerId = req.user && req.user.id
@@ -46,5 +48,147 @@ const StartQueue = async (req, res) => {
     return Response(res, 500, 'Internal server error')
   }
 }
+// get current queue
+const GetCurrentQueue = async(req,res)=>{
+  try{
+    const ownerId = req.user && req.user.id
+    if (!mongoose.isValidObjectId(ownerId)) {
+      return Response(res, 401, 'Unauthorized: Invalid user identity')
+    }
+    // check owner exists or not
+    const owner = await User.findById(ownerId).select('_id isActive')
+    if (!owner) {
+      return Response(res, 401, 'Unauthorized: User no longer exists')
+    }
+    if (!owner.isActive) {
+      return Response(res, 403, 'Your account is inactive')
+    }
+    // check business exists or not
+    const business = await Business.findOne({
+      ownerId: owner._id
+    }).select('_id businessActive timezone maxDailyTokens')
+    if (!business) {
+      return Response(res, 404, 'Business not found')
+    }
+    // find todaydate 
+    const todayDate = getQueueDateForTimezone(business.timezone);
 
-module.exports = { StartQueue }
+    const queue = await Queue.findOne({
+      businessId:business._id,
+      queueDate: todayDate
+    })
+    if(!queue){
+      return Response(res,200,"No Queue found Today")
+    }
+    return Response(res,200,"Queue found",{queue:queue})
+  }catch(error){
+    console.error("Failed to get current queue",error)
+    return Response(res,500,"Internal server error")
+  }
+}
+// update today queue status
+const UpdateQueueStatus = async (req, res) => {
+  try {
+    // Validate request
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return Response(res, 400, "Validation Error", errors.array());
+    }
+    const ownerId = req.user && req.user.id;
+    const { status } = req.body;
+    // Validate owner ID
+    if (!mongoose.isValidObjectId(ownerId)) {
+      return Response(res, 401, "Unauthorized: Invalid user identity");
+    }
+    // Check owner
+    const owner = await User.findById(ownerId).select("_id isActive");
+
+    if (!owner) {
+      return Response(res, 401, "Unauthorized: User no longer exists");
+    }
+    if (!owner.isActive) {
+      return Response(res, 403, "Your account is inactive");
+    }
+    // Find business
+    const business = await Business.findOne({
+      ownerId: owner._id
+    }).select("_id businessActive timezone");
+
+    if (!business) {
+      return Response(res, 404, "Business not found");
+    }
+    // Get today's queue date
+    const todayDate = getQueueDateForTimezone(business.timezone);
+    // Find today's queue
+    const queue = await Queue.findOne({
+      businessId: business._id,
+      queueDate:todayDate
+    });
+    if (!queue) {
+      return Response(res, 404, "Today's queue not found");
+    }
+    // Check current status
+    const currentStatus = queue.status;
+    // Same status requested
+    if (currentStatus === status) {
+      return Response(res, 200, "Queue is already in this status", {
+        queue
+      });
+    }
+    // Allowed status transitions
+    const allowedTransitions = {
+      running: ["paused", "closed"],
+      paused: ["running", "closed"],
+      closed: []
+    };
+
+    if (!allowedTransitions[currentStatus]?.includes(status)) {
+      return Response(res,409,`Cannot change queue status from ${currentStatus} to ${status}`);
+    }
+    // Prevent resuming an inactive business
+    if (status === "running" && !business.businessActive) {
+      return Response(res, 403, "Business is not active");
+    }
+    // Prepare update
+    const updateData = {
+      status
+    };
+    if (status === "closed") {
+      updateData.closedAt = new Date();
+    }
+    // Atomic status update
+    const updatedQueue = await Queue.findOneAndUpdate(
+      {
+        _id: queue._id,
+        status: currentStatus
+      },
+      {
+        $set: updateData
+      },
+      {
+        new: true,
+        runValidators: true
+      }
+    );
+    // Handle concurrent status changes
+    if (!updatedQueue) {
+      const latestQueue = await Queue.findById(queue._id);
+
+      if (latestQueue && latestQueue.status === status) {
+        return Response(res, 200, "Queue status already updated", {
+          queue: latestQueue
+        });
+      }
+      return Response(res,409,"Queue status was changed by another request. Please refresh.");
+    }
+    return Response(res, 200, "Queue status updated successfully", {
+      queue: updatedQueue
+    });
+
+  } catch (error) {
+    console.error("Failed to Update Queue Status", error);
+    return Response(res, 500, "Internal server error");
+  }
+};
+
+module.exports = { StartQueue,GetCurrentQueue,UpdateQueueStatus}
