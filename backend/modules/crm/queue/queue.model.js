@@ -22,6 +22,7 @@ const queueSchema = new mongoose.Schema({
             message: 'totalTokens must be an integer'
         }
     },
+    callVersion: {type: Number,default: 0},
     status: { type: String, enum: ['running','paused', 'closed'], default: 'running' },
     closedAt: { type: Date, default: null }
 }, { timestamps: true })
