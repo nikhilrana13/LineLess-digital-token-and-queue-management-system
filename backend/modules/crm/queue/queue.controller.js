@@ -5,7 +5,7 @@ const User = require('../../../models/user.model')
 const Queue = require('./queue.model')
 const Response = require('../../../utils/responseHandler')
 const { getQueueDateForTimezone } = require('./queue.utils')
-const Token = require('../token/token.model')
+const Token = require('../../token/crm/token.model')
 
 // start Queue
 const StartQueue = async (req, res) => {
