@@ -7,7 +7,8 @@ const Token = require('../crm/token.model')
 const Response = require('../../../utils/responseHandler')
 const crypto = require('crypto')
 
-// create token
+// Create a token for the customer by checking customer details, finding the business, verifying booking availability, and finding today's queue. Generate a secure tracking token, start a database transaction, check queue capacity, and generate a token number. Save the customer token in the database, send token details to the customer, and close the database session.
+
 const CreateAToken = async (req, res) => {
   try {
     const { slug } = req.params
@@ -43,10 +44,6 @@ const CreateAToken = async (req, res) => {
     if (queue.status !== 'running') {
       return Response(res, 403, 'Queue is not accepting tokens')
     }
-    // Check queue capacity
-    if (queue.totalTokens <= 0) {
-      return Response(res, 400, 'Queue capacity is not available')
-    }
     // Generate secure tracking token
     const trackingToken = crypto.randomBytes(32).toString('hex')
 
@@ -57,64 +54,36 @@ const CreateAToken = async (req, res) => {
       .digest('hex')
     // Start MongoDB transaction to ensure all database operations succeed together or rollback completely
     const session = await mongoose.startSession()
-    // Reset values if transaction callback retries
     let tokenNumber = null
     let createdToken = null
     try {
       // Execute queue operations in transaction
       await session.withTransaction(async () => {
+        // Reset values if transaction callback retries
+        tokenNumber = null
+        createdToken = null
         // Atomically reserve capacity and allocate token number
         const updatedQueue = await Queue.findOneAndUpdate(
           {
             _id: queue._id,
             status: 'running',
             $expr: {
-              $lt: [
-                {
-                  $ifNull: [
-                    '$issuedTokens',
-                    {
-                      $subtract: [
-                        { $ifNull: ['$nextTokenNumber', 1] },
-                        1
-                      ]
-                    }
-                  ]
-                },
-                '$totalTokens'
-              ]
+              $lt: ['$issuedTokens', '$totalTokens']
             }
           },
-          [
-            {
-              $set: {
-                issuedTokens: {
-                  $add: [
-                    {
-                      $ifNull: [
-                        '$issuedTokens',
-                        {
-                          $subtract: [
-                            { $ifNull: ['$nextTokenNumber', 1] },
-                            1
-                          ]
-                        }
-                      ]
-                    },
-                    1
-                  ]
-                },
-                nextTokenNumber: {
-                  $add: [{ $ifNull: ['$nextTokenNumber', 1] }, 1]
-                }
-              }
+          {
+            $inc: {
+              issuedTokens: 1,
+              nextTokenNumber: 1
             }
-          ],
+          },
           {
             new: true,
-            session
+            session,
+            runValidators: true
           }
         )
+
         if (!updatedQueue) {
           const error = new Error('Queue capacity is full')
           error.code = 'QUEUE_CAPACITY_FULL'
@@ -137,7 +106,6 @@ const CreateAToken = async (req, res) => {
           ],
           { session }
         )
-
         createdToken = token
       })
       if (!createdToken) {
@@ -166,4 +134,4 @@ const CreateAToken = async (req, res) => {
   }
 }
 
-module.exports = {CreateAToken}
+module.exports = { CreateAToken }
