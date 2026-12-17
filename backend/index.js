@@ -6,6 +6,10 @@ const configureDB = require("./config/db.js")
 const authRoutes = require("./modules/auth/auth.routes.js")
 const businessRoutes = require("./modules/crm/business/business.routes.js")
 const queueRoutes = require("./modules/crm/queue/queue.routes.js")
+const PublictokenRoutes = require("./modules/token/public/token.routes.js")
+const CrmtokenRoutes = require("./modules/token/crm/token.routes.js")
+
+
 
 
 dotenv.config() 
@@ -25,6 +29,8 @@ app.use(express.json())
 app.use("/api/auth",authRoutes)
 app.use("/api/business",businessRoutes)
 app.use("/api/queue",queueRoutes)
+app.use("/api/public/tokens",PublictokenRoutes)
+app.use("/api/crm/tokens",CrmtokenRoutes)
 
 
 

@@ -50,7 +50,7 @@ const CreateAToken = async (req, res) => {
     // Generate SHA-256 hash
     const trackingTokenHash = crypto
       .createHash('sha256')
-      .update(trackingToken)
+      .update(trackingToken.toLowerCase())
       .digest('hex')
     // Start MongoDB transaction to ensure all database operations succeed together or rollback completely
     const session = await mongoose.startSession()
@@ -62,6 +62,17 @@ const CreateAToken = async (req, res) => {
         // Reset values if transaction callback retries
         tokenNumber = null
         createdToken = null
+        // Check if customer already has a token in this queue
+        const existingToken = await Token.findOne({
+          queueId: queue._id,
+          customerPhone
+        }).session(session)
+
+        if (existingToken) {
+          const error = new Error('Customer already has a token')
+          error.code = 'DUPLICATE_TOKEN'
+          throw error
+        }
         // Atomically reserve capacity and allocate token number
         const updatedQueue = await Queue.findOneAndUpdate(
           {
@@ -123,6 +134,17 @@ const CreateAToken = async (req, res) => {
       await session.endSession()
     }
   } catch (error) {
+    if (error && error.code === 'DUPLICATE_TOKEN') {
+      return Response(res, 409, 'You already have a token for today')
+    }
+    if (
+      error &&
+      error.code === 11000 &&
+      error.keyPattern?.queueId &&
+      error.keyPattern?.customerPhone
+    ) {
+      return Response(res, 409, 'You already have a token for today')
+    }
     if (error && error.code === 'QUEUE_CAPACITY_FULL') {
       return Response(res, 409, 'Daily token limit reached')
     }
@@ -133,5 +155,78 @@ const CreateAToken = async (req, res) => {
     return Response(res, 500, 'Internal server error')
   }
 }
+// Validate the tracking token, hash it, and fetch the customer's token status securely without exposing the original token or internal database IDs.
+const TrackingTokenStatus = async (req, res) => {
+  try {
+    const { trackingToken } = req.params
+    if (!trackingToken) {
+      return Response(res, 400, 'Tracking Token Id is required')
+    }
+    if (!/^[a-f0-9]{64}$/i.test(trackingToken)) {
+      return Response(res, 400, 'Tracking Token is Invalid')
+    }
+    // hash tracking token
+    const trackingTokenHash = crypto
+      .createHash('sha256')
+      .update(trackingToken)
+      .digest('hex')
+    const token = await Token.findOne({ trackingTokenHash }).select(
+      'tokenNumber status servingAt createdAt updatedAt'
+    )
 
-module.exports = { CreateAToken }
+    if (!token) {
+      return Response(res, 404, 'Tracking Token is Invalid')
+    }
+
+    return Response(res, 200, 'Token Details found', { token })
+  } catch (error) {
+    console.error('Failed to fetch tracking token status', error)
+    return Response(res, 500, 'Internal server error')
+  }
+}
+// Validate the tracking token, verify its waiting status, and atomically cancel it to prevent duplicate cancellation requests.
+const CancelToken = async (req, res) => {
+  try {
+    const { trackingToken } = req.params
+    if (!trackingToken) {
+      return Response(res, 400, 'Tracking Token Id is required')
+    }
+    if (!/^[a-f0-9]{64}$/i.test(trackingToken)) {
+      return Response(res, 400, 'Tracking Token is Invalid')
+    }
+    const trackingTokenHash = crypto
+      .createHash('sha256')
+      .update(trackingToken)
+      .digest('hex')
+
+    const cancelledToken = await Token.findOneAndUpdate(
+      { trackingTokenHash, status: 'waiting' },
+      {
+        $set: {
+          status: 'cancelled',
+          cancelledAt: new Date()
+        }
+      },
+      { new: true }
+    ).select('tokenNumber status cancelledAt')
+
+    if (!cancelledToken) {
+      const tokenExists = await Token.exists({ trackingTokenHash })
+
+      if (!tokenExists) {
+        return Response(res, 404, 'Tracking Token is Invalid')
+      }
+
+      return Response(res, 409, 'Only waiting tokens can be cancelled')
+    }
+
+    return Response(res, 200, 'Token cancelled successfully', {
+      token: cancelledToken
+    })
+  } catch (error) {
+    console.error('Failed to cancel token', error)
+    return Response(res, 500, 'Internal server error')
+  }
+}
+
+module.exports = { CreateAToken, TrackingTokenStatus, CancelToken }

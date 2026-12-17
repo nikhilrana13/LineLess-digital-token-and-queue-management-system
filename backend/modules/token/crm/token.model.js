@@ -46,7 +46,11 @@ const tokenSchema = new mongoose.Schema(
   },
   { timestamps: true },
 )
-
+// One token per customer phone number per queue
+tokenSchema.index(
+  { queueId: 1, customerPhone: 1 },
+  { unique: true }
+)
 // Unique token number per queue
 tokenSchema.index(
   { queueId: 1, tokenNumber: 1 },

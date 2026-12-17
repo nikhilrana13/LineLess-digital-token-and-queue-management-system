@@ -1,4 +1,4 @@
-const { body } = require("express-validator");
+const { body, query } = require("express-validator");
 
 
 
@@ -12,5 +12,15 @@ const validateUpdateQueueStatus = [
     .isIn(["running", "paused", "closed"])
     .withMessage("Invalid queue status")
 ];
+const GetQueuesValidation = [
+  query('date')
+    .optional()
+    .trim()
+    .isDate({ format: 'YYYY-MM-DD', strictMode: true })
+    .withMessage('Date must be a valid date in YYYY-MM-DD format'),
+  query('status')
+    .optional()
+    .isIn(['running', 'paused', 'closed'])
+]
 
-module.exports = {validateUpdateQueueStatus}
+module.exports = {validateUpdateQueueStatus,GetQueuesValidation}

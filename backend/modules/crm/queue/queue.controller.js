@@ -7,6 +7,7 @@ const Response = require('../../../utils/responseHandler')
 const { getQueueDateForTimezone } = require('./queue.utils')
 const Token = require('../../token/crm/token.model')
 
+
 // start Queue
 const StartQueue = async (req, res) => {
   try {
@@ -295,6 +296,60 @@ const GetQueueStats = async (req, res) => {
     return Response(res, 500, 'Internal server error')
   }
 }
+// Get queue based on date
+const GetAllQueue = async (req, res) => {
+  try {
+    // validation
+    const errors = validationResult(req)
+    if (!errors.isEmpty()) {
+      return Response(res, 400, 'Validation Error', errors.array())
+    }
+    const { date, status } = req.query
+
+    const ownerId = req.user && req.user.id
+    if (!mongoose.isValidObjectId(ownerId)) {
+      return Response(res, 401, 'Unauthorized: Invalid user identity')
+    }
+    // check owner exists or not
+    const owner = await User.findById(ownerId).select('_id isActive')
+    if (!owner) {
+      return Response(res, 401, 'Unauthorized: User no longer exists')
+    }
+    if (!owner.isActive) {
+      return Response(res, 403, 'Your account is inactive')
+    }
+    // check business exists or not
+    const business = await Business.findOne({
+      ownerId: owner._id
+    }).select('_id timezone')
+    if (!business) {
+      return Response(res, 404, 'Business not found')
+    }
+    // Get today's queue date
+    const todayDate = getQueueDateForTimezone(business.timezone)
+    let selectedDate = date || todayDate
+
+    const filters = {
+      businessId: business._id,
+      queueDate: selectedDate
+    }
+    // status
+    if (status) {
+      filters.status = status
+    }
+    const queue = await Queue.findOne(filters).lean()
+    if (!queue) {
+      return Response(res, 404, 'Queue not found')
+    }
+
+    return Response(res, 200, 'Queues found', {
+      queue
+    })
+  } catch (error) {
+    console.error('Failed to Get Queue', error)
+    return Response(res, 500, 'Internal server error')
+  }
+}
 // call next token
 const CallNextToken = async (req, res) => {
   try {
@@ -332,7 +387,7 @@ const CallNextToken = async (req, res) => {
     const session = await mongoose.startSession()
     let nextToken = null
     try {
-       // Execute queue operations in transaction
+      // Execute queue operations in transaction
       await session.withTransaction(async () => {
         nextToken = null
         // Verify queue is still running
@@ -340,7 +395,7 @@ const CallNextToken = async (req, res) => {
           _id: queue._id,
           status: 'running'
         }).session(session)
-          // Stop transaction if queue is inactive
+        // Stop transaction if queue is inactive
         if (!activeQueue) {
           const error = new Error('Queue is no longer running')
           error.code = 'QUEUE_NOT_RUNNING'
@@ -348,7 +403,7 @@ const CallNextToken = async (req, res) => {
         }
         // Get current timestamp
         const now = new Date()
-         // Find currently serving token
+        // Find currently serving token
         const currentToken = await Token.findOne({
           queueId: queue._id,
           status: 'serving'
@@ -367,13 +422,13 @@ const CallNextToken = async (req, res) => {
           .sort({ tokenNumber: 1 })
           .select('-trackingTokenHash')
           .session(session)
-          // Mark next token as serving
+        // Mark next token as serving
         if (nextToken) {
           nextToken.status = 'serving'
           nextToken.servingAt = now
           await nextToken.save({ session })
         }
-         // Update current token and queue version atomically
+        // Update current token and queue version atomically
         const queueUpdate = await Queue.updateOne(
           {
             _id: queue._id,
@@ -397,7 +452,7 @@ const CallNextToken = async (req, res) => {
           throw error
         }
       })
-       // Send successful token response
+      // Send successful token response
       return Response(
         res,
         200,
@@ -423,5 +478,6 @@ module.exports = {
   GetCurrentQueue,
   UpdateQueueStatus,
   GetQueueStats,
-  CallNextToken
+  CallNextToken,
+  GetAllQueue
 }
