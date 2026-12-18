@@ -198,7 +198,7 @@ const UpdateQueueStatus = async (req, res) => {
     return Response(res, 500, 'Internal server error')
   }
 }
-// queue stats
+// get queue stats
 const GetQueueStats = async (req, res) => {
   try {
     const ownerId = req.user && req.user.id
@@ -296,7 +296,7 @@ const GetQueueStats = async (req, res) => {
     return Response(res, 500, 'Internal server error')
   }
 }
-// Get queue based on date
+// Get all queue based on date
 const GetAllQueue = async (req, res) => {
   try {
     // validation
