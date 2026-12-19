@@ -198,7 +198,7 @@ const UpdateQueueStatus = async (req, res) => {
     return Response(res, 500, 'Internal server error')
   }
 }
-// get queue stats
+// get today queue stats
 const GetQueueStats = async (req, res) => {
   try {
     const ownerId = req.user && req.user.id
