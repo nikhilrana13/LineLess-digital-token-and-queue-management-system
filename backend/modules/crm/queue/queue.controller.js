@@ -471,7 +471,8 @@ const CallNextToken = async (req, res) => {
     console.error('Failed to Call Next Token', error)
     return Response(res, 500, 'Internal server error')
   }
-}
+} 
+
 
 module.exports = {
   StartQueue,
