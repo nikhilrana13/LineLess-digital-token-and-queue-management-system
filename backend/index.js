@@ -8,7 +8,7 @@ const businessRoutes = require("./modules/crm/business/business.routes.js")
 const queueRoutes = require("./modules/crm/queue/queue.routes.js")
 const PublictokenRoutes = require("./modules/token/public/token.routes.js")
 const CrmtokenRoutes = require("./modules/token/crm/token.routes.js")
-
+const CrmDashboardRoutes = require("./modules/crm/dashboard/dashboard.routes.js")
 
 
 
@@ -31,6 +31,7 @@ app.use("/api/business",businessRoutes)
 app.use("/api/queue",queueRoutes)
 app.use("/api/public/tokens",PublictokenRoutes)
 app.use("/api/crm/tokens",CrmtokenRoutes)
+app.use("/api/crm/dashboard",CrmDashboardRoutes)
 
 
 
