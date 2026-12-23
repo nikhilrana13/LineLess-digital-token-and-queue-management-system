@@ -20,7 +20,7 @@ const CreateAToken = async (req, res) => {
     }
     // check business exists or not
     const business = await Business.findOne({ slug }).select(
-      '_id businessActive bookingEnabled timezone'
+      '_id ownerId businessActive bookingEnabled timezone'
     )
     if (!business) {
       return Response(res, 404, 'Business not found')
@@ -121,6 +121,18 @@ const CreateAToken = async (req, res) => {
       })
       if (!createdToken) {
         throw new Error('TOKEN_CREATION_FAILED')
+      }
+      // Emit event after successful transaction commit
+      try {
+        const io = getIo()
+
+        io.to(`user-${business.ownerId}`).emit('token:created', {
+          tokenNumber,
+          source: createdToken.source,
+          createdAt: createdToken.createdAt
+        })
+      } catch (socketError) {
+        console.error('Socket emission failed:', socketError)
       }
       return Response(res, 201, 'Token created successfully', {
         tokenId: createdToken._id,

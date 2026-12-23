@@ -6,6 +6,7 @@ const Business = require('../../crm/business/business.model')
 const Queue = require('../../crm/queue/queue.model')
 const Token = require('./token.model')
 const { getQueueDateForTimezone } = require('../../crm/queue/queue.utils')
+const { getIo } = require('../../../config/socket')
 
 // Get ALL Tokens details based on date
 const GetTokensDetails = async (req, res) => {
@@ -109,8 +110,8 @@ const SkippedToken = async (req, res) => {
     // Find today's queue
     const queue = await Queue.findOne({
       businessId: business._id,
-      queueDate: todayDate,
-    }).select("_id")
+      queueDate: todayDate
+    }).select('_id')
     if (!queue) {
       return Response(res, 404, "Today's queue not found")
     }
@@ -145,7 +146,17 @@ const SkippedToken = async (req, res) => {
       }
       return Response(res, 404, 'Token not found')
     }
-
+    // Socket.IO event
+    try {
+      const io = getIo()
+      io.to(`user-${owner._id}`).emit('token:status-changed', {
+        tokenNumber: token.tokenNumber,
+        status: 'skipped',
+        updatedAt: token.updatedAt
+      })
+    } catch (socketError) {
+      console.error('Socket emission failed:', socketError)
+    }
     return Response(res, 200, 'Token skipped successfully', {
       token
     })
@@ -154,7 +165,5 @@ const SkippedToken = async (req, res) => {
     return Response(res, 500, 'Internal server error')
   }
 }
-
-
 
 module.exports = { GetTokensDetails, SkippedToken }

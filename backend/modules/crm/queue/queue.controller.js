@@ -6,7 +6,7 @@ const Queue = require('./queue.model')
 const Response = require('../../../utils/responseHandler')
 const { getQueueDateForTimezone } = require('./queue.utils')
 const Token = require('../../token/crm/token.model')
-
+const { getIo } = require('../../../config/socket.js')
 
 // start Queue
 const StartQueue = async (req, res) => {
@@ -190,6 +190,24 @@ const UpdateQueueStatus = async (req, res) => {
         'Queue status was changed by another request. Please refresh.'
       )
     }
+    // Emit socket event after successful update
+    try {
+      const io = getIo()
+      io.to(`user-${ownerId}`).emit(
+        status === 'closed' ? 'queue:closed' : 'queue:paused',
+        status === 'closed'
+          ? {
+              queueStatus: updatedQueue.status,
+              updatedAt: updatedQueue.updatedAt
+            }
+          : {
+              isPaused: status === 'paused',
+              updatedAt: updatedQueue.updatedAt
+            }
+      )
+    } catch (socketError) {
+      console.error('Socket emission failed:', socketError)
+    }
     return Response(res, 200, 'Queue status updated successfully', {
       queue: updatedQueue
     })
@@ -368,7 +386,7 @@ const CallNextToken = async (req, res) => {
     // check business exists or not
     const business = await Business.findOne({
       ownerId: owner._id
-    }).select('_id timezone')
+    }).select('_id ownerId timezone')
     if (!business) {
       return Response(res, 404, 'Business not found')
     }
@@ -386,10 +404,12 @@ const CallNextToken = async (req, res) => {
     // Start MongoDB transaction to ensure all database operations succeed together or rollback completely
     const session = await mongoose.startSession()
     let nextToken = null
+    let completedToken = null
     try {
       // Execute queue operations in transaction
       await session.withTransaction(async () => {
         nextToken = null
+        completedToken = null
         // Verify queue is still running
         const activeQueue = await Queue.findOne({
           _id: queue._id,
@@ -413,6 +433,7 @@ const CallNextToken = async (req, res) => {
           currentToken.status = 'completed'
           currentToken.completedAt = now
           await currentToken.save({ session })
+          completedToken = currentToken
         }
         // Find next waiting token in sequence
         nextToken = await Token.findOne({
@@ -452,6 +473,36 @@ const CallNextToken = async (req, res) => {
           throw error
         }
       })
+      // Emit event after successful transaction commit
+      try {
+        const io = getIo()
+        const room = `user-${business.ownerId}`
+
+        // Previous token completed
+        if (completedToken) {
+          io.to(room).emit('token:status-changed', {
+            tokenNumber: completedToken.tokenNumber,
+            status: 'completed',
+            updatedAt: completedToken.updatedAt
+          })
+        }
+
+        // Next token called
+        if (nextToken) {
+          io.to(room).emit('token:called', {
+            tokenNumber: nextToken.tokenNumber,
+            calledAt: nextToken.servingAt
+          })
+
+          io.to(room).emit('token:status-changed', {
+            tokenNumber: nextToken.tokenNumber,
+            status: 'serving',
+            updatedAt: nextToken.updatedAt
+          })
+        }
+      } catch (socketError) {
+        console.error('Socket emission failed:', socketError)
+      }
       // Send successful token response
       return Response(
         res,
@@ -471,8 +522,7 @@ const CallNextToken = async (req, res) => {
     console.error('Failed to Call Next Token', error)
     return Response(res, 500, 'Internal server error')
   }
-} 
-
+}
 
 module.exports = {
   StartQueue,

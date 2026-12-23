@@ -2,6 +2,7 @@ const express = require("express")
 const cors = require("cors") 
 const cookieParser = require("cookie-parser") 
 const dotenv = require("dotenv") 
+const http = require("http")
 const configureDB = require("./config/db.js")
 const authRoutes = require("./modules/auth/auth.routes.js")
 const businessRoutes = require("./modules/crm/business/business.routes.js")
@@ -9,6 +10,7 @@ const queueRoutes = require("./modules/crm/queue/queue.routes.js")
 const PublictokenRoutes = require("./modules/token/public/token.routes.js")
 const CrmtokenRoutes = require("./modules/token/crm/token.routes.js")
 const CrmDashboardRoutes = require("./modules/crm/dashboard/dashboard.routes.js")
+const { initializeSocket } = require("./config/socket.js")
 
 
 
@@ -34,13 +36,15 @@ app.use("/api/crm/tokens",CrmtokenRoutes)
 app.use("/api/crm/dashboard",CrmDashboardRoutes)
 
 
-
+// create socket server
+const server = http.createServer(app)
+initializeSocket(server)
 
 // connect db 
 configureDB()
 
 
 
-app.listen(PORT,()=>{
+server.listen(PORT,()=>{
     console.log(`Server is running on port ${PORT}`)
 })
