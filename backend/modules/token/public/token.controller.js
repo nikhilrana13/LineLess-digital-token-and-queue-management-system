@@ -56,12 +56,14 @@ const CreateAToken = async (req, res) => {
     const session = await mongoose.startSession()
     let tokenNumber = null
     let createdToken = null
+    let updatedQueue = null
     try {
       // Execute queue operations in transaction
       await session.withTransaction(async () => {
         // Reset values if transaction callback retries
         tokenNumber = null
         createdToken = null
+        updatedQueue = null
         // Check if customer already has a token in this queue
         const existingToken = await Token.findOne({
           queueId: queue._id,
@@ -74,7 +76,7 @@ const CreateAToken = async (req, res) => {
           throw error
         }
         // Atomically reserve capacity and allocate token number
-        const updatedQueue = await Queue.findOneAndUpdate(
+        updatedQueue = await Queue.findOneAndUpdate(
           {
             _id: queue._id,
             status: 'running',
@@ -125,11 +127,47 @@ const CreateAToken = async (req, res) => {
       // Emit event after successful transaction commit
       try {
         const io = getIo()
-
+        // Owner CRM notification
         io.to(`user-${business.ownerId}`).emit('token:created', {
           tokenNumber,
           source: createdToken.source,
           createdAt: createdToken.createdAt
+        })
+
+        // Public queue update
+        const [currentToken, nextWaitingToken, waitingCount] =
+          await Promise.all([
+            // Current serving token
+            updatedQueue.currentTokenId
+              ? Token.findById(updatedQueue.currentTokenId)
+                  .select('tokenNumber')
+                  .lean()
+              : null,
+
+            // Next waiting token
+            Token.findOne({
+              queueId: queue._id,
+              status: 'waiting'
+            })
+              .sort({ tokenNumber: 1 })
+              .select('tokenNumber')
+              .lean(),
+
+            // Total waiting tokens
+            Token.countDocuments({
+              queueId: queue._id,
+              status: 'waiting'
+            })
+          ])
+        io.to(`queue-${queue._id}`).emit('public:queue-updated', {
+          currentTokenNumber: currentToken?.tokenNumber || null,
+          nextTokenNumber: nextWaitingToken?.tokenNumber || null,
+          waitingCount,
+          remainingTokens: Math.max(
+            0,
+            updatedQueue.totalTokens - updatedQueue.issuedTokens
+          ),
+          queueStatus: updatedQueue.status
         })
       } catch (socketError) {
         console.error('Socket emission failed:', socketError)

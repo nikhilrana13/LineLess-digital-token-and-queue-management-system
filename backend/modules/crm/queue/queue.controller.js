@@ -193,6 +193,7 @@ const UpdateQueueStatus = async (req, res) => {
     // Emit socket event after successful update
     try {
       const io = getIo()
+      // Owner CRM event
       io.to(`user-${ownerId}`).emit(
         status === 'closed' ? 'queue:closed' : 'queue:paused',
         status === 'closed'
@@ -205,6 +206,19 @@ const UpdateQueueStatus = async (req, res) => {
               updatedAt: updatedQueue.updatedAt
             }
       )
+      // Public Queue event
+      if (status === 'closed') {
+        io.to(`queue-${queue._id}`).emit('public:queue-closed', {
+          queueStatus: updatedQueue.status,
+          updatedAt: updatedQueue.updatedAt
+        })
+      } else {
+        io.to(`queue-${queue._id}`).emit('public:queue-paused', {
+          isPaused: status === 'paused',
+          queueStatus: updatedQueue.status,
+          updatedAt: updatedQueue.updatedAt
+        })
+      }
     } catch (socketError) {
       console.error('Socket emission failed:', socketError)
     }
@@ -427,7 +441,9 @@ const CallNextToken = async (req, res) => {
         const currentToken = await Token.findOne({
           queueId: queue._id,
           status: 'serving'
-        }).session(session)
+        })
+          .session(session)
+          .select('-trackingTokenHash')
         // Complete previous serving token
         if (currentToken) {
           currentToken.status = 'completed'
@@ -480,24 +496,70 @@ const CallNextToken = async (req, res) => {
 
         // Previous token completed
         if (completedToken) {
-          io.to(room).emit('token:status-changed', {
+          const payload = {
             tokenNumber: completedToken.tokenNumber,
             status: 'completed',
             updatedAt: completedToken.updatedAt
-          })
+          }
+          io.to(room).emit('token:status-changed', payload)
+
+          // Notify previous token's customer
+          io.to(`token-${completedToken._id}`).emit(
+            'public:token-updated',
+            payload
+          )
         }
 
         // Next token called
         if (nextToken) {
+          const payload = {
+            tokenNumber: nextToken.tokenNumber,
+            status: 'serving',
+            servingAt: nextToken.servingAt,
+            updatedAt: nextToken.updatedAt
+          }
           io.to(room).emit('token:called', {
             tokenNumber: nextToken.tokenNumber,
             calledAt: nextToken.servingAt
           })
+          io.to(room).emit('token:status-changed', payload)
+          // Notify next token's customer
+          io.to(`token-${nextToken._id}`).emit('public:token-updated', payload)
+        }
+        // Public queue update
+        const [nextWaitingToken, waitingCount, updatedQueue] =
+          await Promise.all([
+  
+            // Next waiting token
+            Token.findOne({
+              queueId: queue._id,
+              status: 'waiting'
+            })
+              .sort({ tokenNumber: 1 })
+              .select('tokenNumber')
+              .lean(),
 
-          io.to(room).emit('token:status-changed', {
-            tokenNumber: nextToken.tokenNumber,
-            status: 'serving',
-            updatedAt: nextToken.updatedAt
+            // Total waiting tokens
+            Token.countDocuments({
+              queueId: queue._id,
+              status: 'waiting'
+            }),
+
+            // Latest queue data
+            Queue.findById(queue._id)
+              .select('currentTokenId totalTokens issuedTokens status')
+              .lean()
+          ])
+        if (updatedQueue) {
+          io.to(`queue-${queue._id}`).emit('public:queue-updated', {
+            currentTokenNumber: nextToken?.tokenNumber || null,
+            nextTokenNumber: nextWaitingToken?.tokenNumber || null,
+            waitingCount,
+            remainingTokens: Math.max(
+              0,
+              updatedQueue.totalTokens - updatedQueue.issuedTokens
+            ),
+            queueStatus: updatedQueue.status
           })
         }
       } catch (socketError) {
