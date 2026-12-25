@@ -77,8 +77,25 @@ const Login = async (req, res) => {
     return Response(res, 500, "Internal Server Error");
   }
 };
+// Logout 
+const Logout = async(req,res)=>{
+  try{
+      res.clearCookie("token",{
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production" ? true : false,
+        sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+      })
+      return Response(res,200,"Logout Successfully")
+
+  }catch(error){
+      console.error("Error in Logout", error);
+    return Response(res, 500, "Internal Server Error");
+  }
+}
+
 
 module.exports = {
   Register,
   Login,
+  Logout
 };

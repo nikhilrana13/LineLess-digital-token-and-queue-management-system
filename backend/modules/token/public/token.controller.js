@@ -258,7 +258,7 @@ const CancelToken = async (req, res) => {
         }
       },
       { new: true }
-    ).select('tokenNumber status cancelledAt')
+    ).select('tokenNumber status cancelledAt queueId businessId')
 
     if (!cancelledToken) {
       const tokenExists = await Token.exists({ trackingTokenHash })
@@ -269,9 +269,74 @@ const CancelToken = async (req, res) => {
 
       return Response(res, 409, 'Only waiting tokens can be cancelled')
     }
+    // Socket.IO events
+    try {
+      const io = getIo()
+
+      const payload = {
+        tokenNumber: cancelledToken.tokenNumber,
+        status: 'cancelled',
+        updatedAt: cancelledToken.updatedAt
+      }
+
+      // Notify Owner CRM
+      const business = await Business.findById(
+        cancelledToken.businessId
+      ).select('ownerId')
+
+      if (business) {
+        io.to(`user-${business.ownerId}`).emit('token:status-changed', payload)
+      }
+
+      // Notify customer's individual token room
+      io.to(`token-${cancelledToken._id}`).emit('public:token-updated', payload)
+
+      // Get updated public queue information
+      const queue = await Queue.findById(cancelledToken.queueId).select(
+        'currentTokenId totalTokens issuedTokens status'
+      )
+
+      if (queue) {
+        const [currentToken, nextWaitingToken, waitingCount] =
+          await Promise.all([
+            queue.currentTokenId
+              ? Token.findById(queue.currentTokenId)
+                  .select('tokenNumber')
+                  .lean()
+              : null,
+
+            Token.findOne({
+              queueId: queue._id,
+              status: 'waiting'
+            })
+              .sort({ tokenNumber: 1 })
+              .select('tokenNumber')
+              .lean(),
+
+            Token.countDocuments({
+              queueId: queue._id,
+              status: 'waiting'
+            })
+          ])
+
+        io.to(`queue-${queue._id}`).emit('public:queue-updated', {
+          currentTokenNumber: currentToken?.tokenNumber || null,
+          nextTokenNumber: nextWaitingToken?.tokenNumber || null,
+          waitingCount,
+          remainingTokens: Math.max(0, queue.totalTokens - queue.issuedTokens),
+          queueStatus: queue.status
+        })
+      }
+    } catch (socketError) {
+      console.error('Socket emission failed:', socketError)
+    }
 
     return Response(res, 200, 'Token cancelled successfully', {
-      token: cancelledToken
+      token: {
+        tokenNumber: cancelledToken.tokenNumber,
+        status: cancelledToken.status,
+        cancelledAt: cancelledToken.cancelledAt
+      }
     })
   } catch (error) {
     console.error('Failed to cancel token', error)

@@ -148,12 +148,45 @@ const SkippedToken = async (req, res) => {
     }
     // Socket.IO event
     try {
-      const io = getIo()
-      io.to(`user-${owner._id}`).emit('token:status-changed', {
+      const payload = {
         tokenNumber: token.tokenNumber,
         status: 'skipped',
         updatedAt: token.updatedAt
-      })
+      }
+      // Notify Owner CRM
+      io.to(`user-${owner._id}`).emit('token:status-changed', payload)
+      // Notify customer's individual token room
+      io.to(`token-${token._id}`).emit('public:token-updated', payload)
+      // Get updated public queue information
+      const [nextWaitingToken, waitingCount, updatedQueue] = await Promise.all([
+        Token.findOne({
+          queueId: queue._id,
+          status: 'waiting'
+        })
+          .sort({ tokenNumber: 1 })
+          .select('tokenNumber')
+          .lean(),
+
+        Token.countDocuments({
+          queueId: queue._id,
+          status: 'waiting'
+        }),
+        Queue.findById(queue._id)
+          .select('totalTokens issuedTokens status')
+          .lean()
+      ])
+
+      if (updatedQueue) {
+        io.to(`queue-${queue._id}`).emit('public:queue-updated', {
+          nextTokenNumber: nextWaitingToken?.tokenNumber || null,
+          waitingCount,
+          remainingTokens: Math.max(
+            0,
+            updatedQueue.totalTokens - updatedQueue.issuedTokens
+          ),
+          queueStatus: updatedQueue.status
+        })
+      }
     } catch (socketError) {
       console.error('Socket emission failed:', socketError)
     }
