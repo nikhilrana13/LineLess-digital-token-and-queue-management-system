@@ -1,0 +1,54 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+
+:root {
+  --ll-primary: 23 73 63;
+  --ll-primary-hover: 17 58 50;
+  --ll-primary-active: 12 44 38;
+  --ll-primary-soft: 224 236 232;
+  --ll-primary-soft-hover: 210 227 221;
+  --ll-primary-soft-active: 195 217 210;
+  --ll-secondary: 38 49 46;
+  --ll-accent: 194 150 74;
+  --ll-accent-line: 154 115 40;
+  --ll-accent-soft: 246 238 220;
+  --ll-accent-text: 111 78 18;
+
+  --ll-canvas: 244 246 244;
+  --ll-sidebar: 236 239 236;
+  --ll-sidebar-active: 220 230 226;
+  --ll-header: 255 255 255;
+  --ll-card: 255 255 255;
+  --ll-elevated: 255 255 255;
+  --ll-hover: 231 235 232;
+  --ll-pressed: 220 226 222;
+  --ll-input: 255 255 255;
+
+  --ll-text: 23 32 29;
+  --ll-text-secondary: 71 83 79;
+  --ll-text-muted: 95 107 102;
+  --ll-text-disabled: 119 130 125;
+  --ll-text-inverse: 255 255 255;
+
+  --ll-border: 211 217 213;
+  --ll-border-subtle: 228 232 229;
+  --ll-border-strong: 122 135 128;
+  --ll-ring: 35 133 110;
+
+  --ll-success: 46 125 50;
+  --ll-success-soft: 233 244 230;
+  --ll-success-text: 35 99 42;
+  --ll-warning: 180 83 9;
+  --ll-warning-soft: 252 238 223;
+  --ll-warning-text: 138 63 7;
+  --ll-danger: 179 49 44;
+  --ll-danger-hover: 150 38 32;
+  --ll-danger-active: 122 29 25;
+  --ll-danger-soft: 251 234 232;
+  --ll-danger-text: 150 38 32;
+  --ll-info: 47 95 143;
+  --ll-info-soft: 232 240 248;
+  --ll-info-text: 37 76 117;
+}
