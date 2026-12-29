@@ -21,7 +21,13 @@ const app = express()
 
 
 // middlewares 
-app.use(cors())
+app.use(cors({
+    origin:[
+        process.env.CRM_FRONTEND_URL,
+        process.env.PUBLIC_FRONTEND_URL,
+    ],
+    credentials:true
+}))
 app.use(cookieParser())
 app.use(express.json())  
 

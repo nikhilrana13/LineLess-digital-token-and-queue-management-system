@@ -21,9 +21,6 @@ const CreateBusinessProfile = async (req, res) => {
     if (!owner) {
       return Response(res, 401, 'Unauthorized: User no longer exists')
     }
-    if (!owner.isActive) {
-      return Response(res, 403, 'Your account is inactive')
-    }
 
     const businessExists = await Business.exists({ ownerId: owner._id })
     if (businessExists) {
@@ -67,7 +64,9 @@ const CreateBusinessProfile = async (req, res) => {
       bookingEnabled
     })
     business.businessActive = true 
+    owner.isActive = true
     await business.save()
+    await owner.save()
     return Response(res, 201, 'Business Profile Created Successfully', {
       business
     })

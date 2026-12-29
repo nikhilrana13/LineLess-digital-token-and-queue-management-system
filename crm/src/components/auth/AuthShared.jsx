@@ -37,7 +37,7 @@ const QueuePanel = () => (
   </aside>
 );
 
-const AuthLayout = ({ title, subtitle, buttonLabel, footerText, footerLink, footerTo, children }) => (
+const AuthLayout = ({ title, subtitle, buttonLabel, footerText, footerLink, footerTo, onSubmit,loading,children }) => (
   <div className="grid min-h-screen bg-card font-sans text-content antialiased lg:grid-cols-2">
     <main className="flex flex-col px-6 py-8 sm:px-10">
       {/* The SVG has built-in padding, so negative margins align it with the form */}
@@ -49,13 +49,14 @@ const AuthLayout = ({ title, subtitle, buttonLabel, footerText, footerLink, foot
         <h1 className="text-page tracking-tight">{title}</h1>
         <p className="mt-1.5 text-body text-content-muted">{subtitle}</p>
         {/* form */}
-        <form className="mt-8 space-y-5" onSubmit={(e) => e.preventDefault()} noValidate>
+        <form className="mt-8 space-y-5" onSubmit={onSubmit} noValidate>
           {children}
           <Button
             type="submit"
             variant="primary"
             size="lg"
             className="w-full !mt-7"
+            isLoading={loading}
           >
             {buttonLabel}
           </Button>

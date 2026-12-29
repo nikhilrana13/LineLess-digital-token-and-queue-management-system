@@ -26,7 +26,9 @@ const Register = async (req, res) => {
       username,
       email,
       password: hashedPassword,
+      isActive: false,
     });
+    // console.log("user",user)
     return Response(res, 201, "Registered successfully");
   } catch (error) {
     console.error("Error in RegisterUser:", error);
@@ -49,9 +51,6 @@ const Login = async (req, res) => {
       const isMatch = await bcrypt.compare(password, user.password);
       if (!isMatch) {
         return Response(res, 400, "Invalid Credentials");
-      }
-      if (!user.isActive) {
-        return Response(res, 403, "Your account is inactive please contact admin");
       }
       // generate token
       const token = jwt.sign(

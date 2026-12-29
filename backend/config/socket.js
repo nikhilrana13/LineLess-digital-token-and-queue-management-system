@@ -2,10 +2,16 @@ const { Server } = require('socket.io')
 
 let io
 
+const allowedOrigins = [
+  process.env.CRM_FRONTEND_URL,
+  process.env.PUBLIC_FRONTEND_URL
+].filter(Boolean)
+
+
 const initializeSocket = server => {
   io = new Server(server, {
     cors: {
-      origin: process.env.REACT_FRONTEND_URL,
+      origin: allowedOrigins,
       credentials: true,
       methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE']
     },
