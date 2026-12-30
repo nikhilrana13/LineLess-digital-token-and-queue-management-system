@@ -3,6 +3,7 @@ import { Logout } from '../AuthSlice'
 
 export const baseQuery = fetchBaseQuery({
   baseUrl: import.meta.env.VITE_BACKEND_URL,
+  credentials: 'include',
   prepareHeaders: headers => {
     const token = localStorage.getItem('token')
     if (token) {

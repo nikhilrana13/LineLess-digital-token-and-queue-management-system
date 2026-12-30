@@ -28,7 +28,7 @@ export const AuthApi = createApi({
     LogoutUser: builder.mutation({
       query: () => ({
         url: '/api/auth/logout',
-        method: 'POST',
+        method: 'GET',
       }),
     }),
   })

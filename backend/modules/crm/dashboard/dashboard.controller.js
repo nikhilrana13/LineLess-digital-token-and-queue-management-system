@@ -36,7 +36,25 @@ const GetDashboardStats = async (req, res) => {
       queueDate: todayDate
     })
     if (!queue) {
-      return Response(res, 404, "Today's queue not found")
+      return Response(res, 200, 'Today Queue Stats', {
+        overview: {
+          total: 0,
+          waiting: 0,
+          serving: 0,
+          completed: 0,
+          skipped: 0,
+          cancelled: 0,
+          currentTokenNumber: null
+        },
+        queue: {
+          status: 'closed',
+          totalTokens: 0,
+          issuedTokens: 0,
+          remainingTokens: 0,
+          currentTokenId: null,
+          currentTokenNumber: null
+        }
+      })
     }
     // Use aggregation to fetch queue stats in a single query.
     const queueData = await Token.aggregate([
@@ -145,7 +163,9 @@ const GetRecentTokens = async (req, res) => {
       queueDate: todayDate
     })
     if (!queue) {
-      return Response(res, 404, "Today's queue not found")
+      return Response(res, 200, 'No tokens found', {
+        tokens: []
+      })
     }
     // find recent tokens
     const tokens = await Token.find({
