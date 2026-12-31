@@ -28,6 +28,8 @@ import {
 
 import handleApiError from '@/utils/handleApiError'
 import { formatIssuedAt, getTodayDateKey, getTodayLabel } from '@/utils/helpers'
+import TodaysQueueSkeleton from '@/components/dashboard/queue/TodaysQueueSkeleton'
+import QueueHistorySkeleton from '@/components/dashboard/queue/QueueHistorySkeleton'
 
 const tabs = [
   { key: 'today', label: "Today's Queue" },
@@ -197,7 +199,7 @@ const TodaysQueueView = ({ askClose, askSkip }) => {
   }
 
   if (isQueueLoading) {
-    return <OverviewSkeleton />
+    return <TodaysQueueSkeleton />
   }
 
   if (isQueueError) {
@@ -323,7 +325,7 @@ const QueueHistoryView = () => {
   }
 
   if (isQueueLoading) {
-    return <OverviewSkeleton />
+    return <QueueHistorySkeleton />
   }
 
   if (isQueueError && !isQueueNotFound) {
