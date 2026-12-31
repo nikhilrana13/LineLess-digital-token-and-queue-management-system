@@ -23,4 +23,16 @@ const GetQueuesValidation = [
     .isIn(['running', 'paused', 'closed'])
 ]
 
-module.exports = {validateUpdateQueueStatus,GetQueuesValidation}
+const GetQueueStatsValidation = [
+  query('date')
+    .optional()
+    .trim()
+    .isDate({ format: 'YYYY-MM-DD', strictMode: true })
+    .withMessage('Date must be a valid date in YYYY-MM-DD format')
+]
+
+module.exports = {
+  validateUpdateQueueStatus,
+  GetQueuesValidation,
+  GetQueueStatsValidation
+}

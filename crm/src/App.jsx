@@ -7,6 +7,7 @@ import { ToastContainer } from 'react-toastify'
 import DashboardLayout from './components/layouts/DashboardLayout'
 import DashboardHome from './pages/dashboard/DashboardHome'
 import PlaceholderPage from './pages/PlaceholderPage'
+import QueueMangement from './pages/dashboard/QueueMangement'
 
 const App = () => {
   return (
@@ -23,7 +24,7 @@ const App = () => {
           <Route index element={<DashboardHome />} />
           <Route
             path='queue'
-            element={<PlaceholderPage title='Queue Management' />}
+            element={<QueueMangement />}
           />
           <Route
             path='tokens'

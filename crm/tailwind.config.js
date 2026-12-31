@@ -28,6 +28,8 @@ export default {
         warning: status("warning"),
         danger: { ...status("danger"), hover: v("danger-hover"), active: v("danger-active") },
         info: status("info"),
+        surface: v('card'),
+        focus: v('ring'),
       },
       fontFamily: { sans: ["IBM Plex Sans", "ui-sans-serif", "system-ui", "sans-serif"] },
       fontSize: {

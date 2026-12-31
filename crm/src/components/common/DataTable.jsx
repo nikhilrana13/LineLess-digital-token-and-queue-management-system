@@ -80,50 +80,71 @@ const TableEmptyState = ({
 );
 
 // Table tabs
-const TableTabs = ({ tabs, activeTab, onTabChange }) => (
-  <div className="flex gap-1 overflow-x-auto px-4 py-2" role="tablist">
-    {tabs.map((tab) => {
-      const isActive = activeTab === tab.value;
-      const TabIcon = tab.icon;
+const TableTabs = ({ tabs, activeTab, onTabChange }) => {
+  // Left/Right arrows, Home and End move between tabs
+  const handleKeyDown = (event) => {
+    const buttons = [...event.currentTarget.querySelectorAll('[role="tab"]')];
+    const index = buttons.indexOf(event.target);
+    const target = {
+      ArrowRight: (index + 1) % buttons.length,
+      ArrowLeft: (index - 1 + buttons.length) % buttons.length,
+      Home: 0,
+      End: buttons.length - 1,
+    }[event.key];
 
-      return (
-        <button
-          key={tab.value}
-          type="button"
-          role="tab"
-          aria-selected={isActive}
-          onClick={() => onTabChange?.(tab.value)}
-          className={cn(
-            'inline-flex shrink-0 items-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors',
-            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus',
-            isActive
-              ? 'bg-surface text-primary shadow-sm'
-              : 'text-content-secondary hover:bg-hover hover:text-content'
-          )}
-        >
-          {TabIcon && (
-            <TabIcon className="h-4 w-4" aria-hidden="true" />
-          )}
+    if (index < 0 || target === undefined) return;
+    event.preventDefault();
+    buttons[target].focus();
+    buttons[target].click();
+  };
 
-          {tab.label}
+  return (
+    <div
+      role="tablist"
+      onKeyDown={handleKeyDown}
+      className="flex gap-6 overflow-x-auto px-4 [scrollbar-width:none] sm:px-5 [&::-webkit-scrollbar]:hidden"
+    >
+      {tabs.map((tab) => {
+        const isActive = activeTab === tab.value;
+        const TabIcon = tab.icon;
 
-          {tab.count !== undefined && (
-            <span
-              className={cn(
-                'rounded-full px-1.5 py-0.5 text-xs tabular-nums',
-                isActive
-                  ? 'bg-primary-soft text-primary'
-                  : 'bg-hover text-content-secondary'
-              )}
-            >
-              {tab.count}
-            </span>
-          )}
-        </button>
-      );
-    })}
-  </div>
-);
+        return (
+          <button
+            key={tab.value}
+            type="button"
+            role="tab"
+            aria-selected={isActive}
+            tabIndex={isActive ? 0 : -1}
+            onClick={() => onTabChange?.(tab.value)}
+            className={cn(
+              'relative inline-flex h-11 shrink-0 items-center gap-2 whitespace-nowrap text-sm font-medium transition-colors',
+              'after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:transition-colors',
+              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
+              isActive
+                ? 'text-content after:bg-primary'
+                : 'text-content-muted after:bg-transparent hover:text-content hover:after:bg-line'
+            )}
+          >
+            {TabIcon && <TabIcon className="h-4 w-4" aria-hidden="true" />}
+
+            {tab.label}
+
+            {tab.count !== undefined && (
+              <span
+                className={cn(
+                  'min-w-5 rounded-sm px-1.5 text-center text-xs leading-5 tabular-nums transition-colors',
+                  isActive ? 'bg-primary text-content-inverse' : 'bg-hover text-content-secondary'
+                )}
+              >
+                {tab.count}
+              </span>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+};
 
 const DataTable = ({
   // Data

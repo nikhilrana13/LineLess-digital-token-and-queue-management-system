@@ -230,9 +230,13 @@ const UpdateQueueStatus = async (req, res) => {
     return Response(res, 500, 'Internal server error')
   }
 }
-// get today queue stats
+// get queue stats
 const GetQueueStats = async (req, res) => {
   try {
+    const errors = validationResult(req)
+    if (!errors.isEmpty()) {
+      return Response(res, 400, 'Validation Error', errors.array())
+    }
     const ownerId = req.user && req.user.id
     if (!mongoose.isValidObjectId(ownerId)) {
       return Response(res, 401, 'Unauthorized: Invalid user identity')
@@ -252,15 +256,14 @@ const GetQueueStats = async (req, res) => {
     if (!business) {
       return Response(res, 404, 'Business not found')
     }
-    // Get today's queue date
     const todayDate = getQueueDateForTimezone(business.timezone)
-    // Find today's queue
+    const selectedDate = req.query.date || todayDate
     const queue = await Queue.findOne({
       businessId: business._id,
-      queueDate: todayDate
+      queueDate: selectedDate
     })
     if (!queue) {
-      return Response(res, 404, "Today's queue not found")
+      return Response(res, 404, 'Queue not found')
     }
     // Use aggregation to fetch queue stats in a single query.
     const queueData = await Token.aggregate([
@@ -322,7 +325,7 @@ const GetQueueStats = async (req, res) => {
       currentTokenNumber: null
     }
     stats.remainingTokens = Math.max(0, queue.totalTokens - stats.total)
-    return Response(res, 200, 'Today Queue Stats', { stats: stats })
+    return Response(res, 200, 'Queue Stats', { stats: stats })
   } catch (error) {
     console.error('Failed to Get Queue Stats', error)
     return Response(res, 500, 'Internal server error')

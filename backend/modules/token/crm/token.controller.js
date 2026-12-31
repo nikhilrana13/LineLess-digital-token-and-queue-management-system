@@ -148,6 +148,7 @@ const SkippedToken = async (req, res) => {
     }
     // Socket.IO event
     try {
+      const io = getIo()
       const payload = {
         tokenNumber: token.tokenNumber,
         status: 'skipped',
