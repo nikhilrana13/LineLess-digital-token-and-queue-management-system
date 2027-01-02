@@ -8,6 +8,8 @@ import DashboardLayout from './components/layouts/DashboardLayout'
 import DashboardHome from './pages/dashboard/DashboardHome'
 import PlaceholderPage from './pages/PlaceholderPage'
 import QueueMangement from './pages/dashboard/QueueMangement'
+import TokenManagement from './pages/dashboard/TokenMangement'
+import SocketProvider from './providers/SocketProvider'
 
 const App = () => {
   return (
@@ -28,7 +30,7 @@ const App = () => {
           />
           <Route
             path='tokens'
-            element={<PlaceholderPage title='All Tokens' />}
+            element={<TokenManagement />}
           />
           <Route
             path='profile'
@@ -45,6 +47,7 @@ const App = () => {
         </Route>
       </Routes>
       <ToastContainer />
+      <SocketProvider />
     </div>
   )
 }

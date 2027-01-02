@@ -6,6 +6,7 @@ const { getQueueDateForTimezone } = require('../../crm/queue/queue.utils')
 const Token = require('../crm/token.model')
 const Response = require('../../../utils/responseHandler')
 const crypto = require('crypto')
+const {getIo} = require('../../../config/socket')
 
 // Create a token for the customer by checking customer details, finding the business, verifying booking availability, and finding today's queue. Generate a secure tracking token, start a database transaction, check queue capacity, and generate a token number. Save the customer token in the database, send token details to the customer, and close the database session.
 

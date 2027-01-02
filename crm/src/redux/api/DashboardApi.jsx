@@ -8,14 +8,15 @@ import baseQueryWithAuth from "./baseQuery";
 export const DashboardApi = createApi({
     reducerPath:"DashboardApi",
     baseQuery:baseQueryWithAuth,
+    tagTypes: ['DashboardApi'],
     endpoints:(builder)=>({
     GetDashboardStats: builder.query({
       query: () => '/api/crm/dashboard/stats',
-      providesTags: ['BusinessApi'],
+      providesTags: ['DashboardApi'],
     }),
     GetRecentTokens: builder.query({
       query: () => '/api/crm/dashboard/recent-tokens',
-      providesTags: ['BusinessApi'],
+      providesTags: ['DashboardApi'],
     }),
     })
 })

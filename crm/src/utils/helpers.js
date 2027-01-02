@@ -26,12 +26,21 @@ export const getInitials = (name = '') => {
   return `${parts[0][0]}${parts.at(-1)[0]}`.toUpperCase();
 };
 
-export const formatIssuedAt = value => {
-  if (!value) return '—'
+export const formatDateTime = value => {
+  if (value == null) return '—'
+
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return '—'
+
   return new Intl.DateTimeFormat('en-IN', {
     day: '2-digit',
     month: 'short',
+    year: 'numeric',
     hour: '2-digit',
-    minute: '2-digit'
-  }).format(new Date(value))
+    minute: '2-digit',
+    hour12: true,
+    timeZone: 'Asia/Kolkata'
+  }).format(date).replace(/\b(am|pm)$/i, match => match.toUpperCase())
 }
+
+export const formatIssuedAt = formatDateTime
